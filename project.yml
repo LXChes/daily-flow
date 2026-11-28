@@ -30,6 +30,13 @@ targets:
       - path: App
       # Widget faces and the tick intent, shared with the widget (the DEBUG gallery draws them too).
       - path: WidgetUI
+    # Keys with no INFOPLIST_KEY_ build setting. Xcode merges this file with the generated keys below.
+    # CADisableMinimumFrameDurationOnPhone lets the 3D watch run at 120 Hz on ProMotion iPhones
+    # (a display hint, not an entitlement or capability).
+    info:
+      path: Config/DailyFlow-Info.plist
+      properties:
+        CADisableMinimumFrameDurationOnPhone: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.dailyflow

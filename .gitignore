@@ -2,6 +2,7 @@
 *.xcodeproj
 *.xcworkspace
 Widget/Info.plist
+Config/DailyFlow-Info.plist
 DerivedData/
 build/
 xcuserdata/
