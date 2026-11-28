@@ -47,7 +47,8 @@ PHONE CHECKLIST (after it installs; one item at a time, ask what I see):
    - Tap a gear: the card under the watch should switch to that task, and its tick should work.
    - Switch Theme to Light and back: gold case, leather strap, blue hands vs gunmetal, bracelet, chrome hands.
    - Check the watch widgets in dark and light: the Home Screen "Day dial + Up next" and the Lock Screen circular dial.
-   - If the 3D watch stutters or misbehaves, tell me: the app has a simpler 2D watch built in as the fallback, and the next step would be to switch to it.
+   - If the 3D watch stutters or misbehaves, tell me: the app has a simpler 2D watch built in as the fallback. To switch to it, make `Watch3D.isSupported` in App/Watch3D/Watch3DView.swift return false (the 2D watch then shows everywhere), push to main, and reinstall.
+   - If tilting feels backwards (the watch tips the opposite way to the phone), flip the signs in `WatchMotion.step` (App/Watch3D/WatchMotion.swift). That mapping was set without a device.
 8. Reduce Motion: iPhone Settings > Accessibility > Motion > Reduce Motion ON. Open the app: animations should be calm, and the watch should hold still (no tilt, no spinning). Turn it back off afterwards if I prefer.
 
 HANDLING PROBLEMS:

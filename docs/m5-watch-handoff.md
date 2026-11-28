@@ -1,46 +1,46 @@
-# M5 hand-off: the watch (read this before starting M5)
+# M5: the watch (done)
 
-M4 shipped a **placeholder** 24-hour dial for the two watch-style widgets. It's deliberately plain:
-flat chrome ring, task arcs, one hand, a now arrow. **It is not the design.** M5 must replace it with
-the rich skeleton watch from the brief, in the app *and* in the widgets.
+M5 replaced M4's placeholder 24-hour dial with the skeleton watch from the brief, in the app and in both
+watch widgets. This file is now the map of how it is built.
 
-## What is a placeholder today
+## What ships
 
-| Where | File | State |
+| Where | What | Files |
 |-------|------|-------|
-| Widget: Lock Screen `accessoryCircular` "Day dial" | `WidgetUI/DialPlaceholder.swift` | Placeholder, replace |
-| Widget: Home Screen `systemMedium` "Day dial + Up next" (dial half) | `WidgetUI/DialPlaceholder.swift` | Placeholder, replace (keep the Up next half and its tick buttons) |
-| App: Layout → **Watch** in the view switcher | `AppModel.layout` maps `.watch` to Play the day | Not built yet |
+| App: Layout → **Watch** | The full **3D** skeleton watch (custom Metal renderer), with the 2D watch as an automatic fallback | `App/Watch3D/*`, `App/Screens/WatchSection.swift` |
+| Widget: Lock Screen `accessoryCircular` "Day dial" | Flat skeleton watch that reads in vibrant/monochrome (key marks `.widgetAccentable()`) | `WidgetUI/Watch/WatchFaceView.swift` |
+| Widget: Home Screen `systemMedium` "Day dial + Up next" | Full-colour round watch head (Up next column and tick buttons unchanged) | `WidgetUI/Watch/WatchFaceView.swift`, `WidgetUI/WidgetFaces.swift` |
 
-## What M5 must build (from `docs/design-brief.md`)
+## How it is built
 
-- **In the app (Layout → Watch):** a realistic skeleton watch with tiltable 3D layers (device-motion
-  parallax). Every task is a gear: it spins faster while on, is polished when done, and an urgent
-  task's jewel pulses. Timed tasks are arcs on a two-tone 24-hour bezel. An arrow hand shows now.
-  About 20 cogs, plus a balance, pallet fork, mainspring, keyless works and thin bridge arms.
-  - Dark: gunmetal case, black ceramic bezel, faceted chrome hands with lume, metal bracelet.
-  - Light: gold case, ivory Roman ring, blued Breguet hands, cream/tobacco bezel, stitched leather strap.
-  - Native rendering: SceneKit / RealityKit, or a Metal-shaded SwiftUI `Canvas` with `TimelineView`.
-    Keep 60/120 fps and honour Reduce Motion with a calm alternative.
-- **In the widgets:** a *static* rendering of the same watch, scaled for `accessoryCircular`
-  (vibrant / monochrome on the Lock Screen: shapes must read without colour, key mark
-  `.widgetAccentable()`) and for the left half of `systemMedium` (full colour, both themes).
-  - Widgets cannot animate: no `TimelineView`, no motion. The hand moves by timeline entries, which
-    M4 already supplies every 15 minutes and at task boundaries (`Core/Sharing/WidgetTimeline.swift`).
-  - Widget extensions have about **30 MB** of memory. No SceneKit/RealityKit in the widget; draw with
-    `Canvas`/`Shape`s, or a small pre-rendered image layer plus vector arcs and hands.
-  - Basic mode (`entry.day.source == .basic`) has no tasks: the watch must still look complete (case,
-    bezel, hands at the right time, no task arcs).
-- Use the same inputs the placeholder uses: `DFWidgetEntry` (`snapshot.tasks`, `minute`, `theme`,
-  `palette`), so nothing in `Widget/` or `Core/` needs to change.
+- **Pure maths in Core (unit-tested in CI):**
+  - `Core/Watch/WatchGeometry.swift`: hand angles, task → bezel arc, task → gear slot, the spoken summary.
+    Gears follow a fixed order (timed by start, then anytime), so ticking never moves them.
+  - `Core/Watch/WatchMovement.swift`: a real gear train (meshing wheels at pitch distance, tooth-ratio rates),
+    balance, pallet fork, barrel, keyless works, bridges, in unit space (dial opening radius 1).
+  - `Core/Watch/WatchMesh.swift`: procedural 3D meshes (toothed wheels with spokes and chamfers, lathe,
+    rings, extrusions, faceted hands, balance, hairspring).
+- **2D painter** (`WidgetUI/Watch/`, compiled into the app and the widget): one token file
+  (`WatchPalette.swift`, including the 3D material tokens), layer-by-layer Canvas drawing. It draws the widget
+  faces, the 2D fallback watch, and the printed textures (bezel, hour ring, task arcs) of the 3D watch.
+- **3D renderer** (`App/Watch3D/`, app only, never in the widget):
+  - Metal, PBR (GGX) with a procedural studio the metal reflects. It also has a shadow map, bloom and ACES
+    tone mapping.
+  - Device-motion tilt (no entitlement), drag to tilt, tap a gear to select it.
+  - Every mesh's indices are made absolute at upload (no `baseVertex`: the simulator drew late meshes
+    garbled with it).
+  - `Watch3D.isSupported` false or any setup failure → the 2D watch shows instead. Nothing traps.
+- **Reduce Motion:** no tilt, still wheels and balance, redraw on demand only.
+- **120 Hz:** `CADisableMinimumFrameDurationOnPhone` is merged into the app's Info.plist from `project.yml`
+  (`Config/DailyFlow-Info.plist` is generated by XcodeGen, not committed).
 
-## Fallback rule (from CLAUDE.md)
+## Checking it
 
-The watch is the riskiest piece. **Ship a simpler fallback watch first** (for example, a 2D layered
-Canvas watch with a few gears), get CI green and screenshots signed off, then go for the full 3D
-version. If the full one is not smooth, keep the fallback.
-
-## How to check it
-
-CI screenshots: the scenes `widgets`, `widgets-light`, `widgets-lock` and `widgets-basic` show every
-widget face. Add a `watch` and a `watch-light` scene for the in-app watch.
+- `Build IPA` screenshots: scenes `watch` and `watch-light` (plus the widget scenes `widgets`,
+  `widgets-light`, `widgets-lock`, `widgets-basic`).
+- `Watch preview` workflow (`.github/workflows/watch-preview.yml`): a fast Debug simulator build that photographs
+  only the watch. DEBUG launch argument `-DFWatchDebug <comma list>` drives diagnostic stills.
+  - Views: `face` (no tilt), `tilt` (strong angle), `flat` (no reflections), `flatcolor` (base colours only).
+  - Hiding parts: `nocrystal`, `nostrap`, `noprint`, `nohands`, `skip:<surface name prefix>`.
+  - The renderer logs under subsystem `com.example.dailyflow`, category `watch3d`, uploaded as `app-log.txt`.
+- Motion, smoothness and tilt can only be judged on a device (the Phase 3 install chat).

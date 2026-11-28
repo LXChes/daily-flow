@@ -24,3 +24,8 @@ The IPA is unsigned and is intended for sideloading.
 - M3 (main app UI): `App/` holds the SwiftUI app: the Conveyor "Play the day" belt, list view, leftovers
   triage, notice banner, four progress styles, add sheet, view switcher, settings, dark and light themes.
   CI also launches a demo build in the simulator and uploads screenshots of each screen.
+- M4 (notifications and widgets): morning brief, urgent reminders with Lock Screen actions, Home and Lock Screen
+  widgets with ticking, and a shared-folder plan with a basic-mode fallback (`docs/widgets-shared-folder.md`).
+- M5 (watch view): a 3D skeleton watch rendered with Metal (2D fallback), and watch faces on the dial widgets
+  (`docs/m5-watch-handoff.md`).
+- Next: Phase 3, installing on the phone (`docs/phase3-install-prompt.md`).
