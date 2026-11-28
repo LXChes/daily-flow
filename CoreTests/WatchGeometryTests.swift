@@ -97,18 +97,18 @@ struct WatchGeometryTests {
 
     // MARK: Gears
 
-    @Test func gearsFollowDisplayOrderWithStates() {
+    @Test func gearsRunTimedByStartThenAnytimeWithStates() {
         let items = [
+            WatchTask(name: "Essay", isUrgent: true, createdAt: Date(timeIntervalSince1970: 1)),
+            WatchTask(name: "Seminar", startMinute: 840, durationMinutes: 60),
             WatchTask(name: "Gym", startMinute: 450, durationMinutes: 60, isDone: true),
-            WatchTask(name: "Lecture", startMinute: 600, durationMinutes: 120),
-            WatchTask(name: "Essay", isUrgent: true),
-            WatchTask(name: "Seminar", startMinute: 840, durationMinutes: 60)
+            WatchTask(name: "Lecture", startMinute: 600, durationMinutes: 120)
         ]
         let gears = WatchGeometry.gears(items, titles: \.name, atMinute: 615)
-        #expect(gears.map(\.title) == ["Gym", "Lecture", "Essay", "Seminar"])
+        #expect(gears.map(\.title) == ["Gym", "Lecture", "Seminar", "Essay"])
         #expect(gears.map(\.slot) == [0, 1, 2, 3])
         #expect(gears.map(\.state) == [.done, .live, .idle, .idle])
-        #expect(gears.map(\.pulsesJewel) == [false, false, true, false])
+        #expect(gears.map(\.pulsesJewel) == [false, false, false, true])
         #expect(gears[1].spinRate == WatchGeometry.liveSpinRate)
         #expect(gears[0].spinRate == 1)
     }
@@ -119,25 +119,33 @@ struct WatchGeometryTests {
         #expect(gears[0].state == .done)
     }
 
-    @Test func busyDayKeepsUrgentThenTimedTasksInDisplayOrder() {
-        var items = (0..<6).map { WatchTask(name: "Anytime \($0)") }
+    @Test func busyDayKeepsUrgentThenTimedThenOldestAnytime() {
+        var items = (0..<6).map { WatchTask(name: "Anytime \($0)", createdAt: Date(timeIntervalSince1970: Double(10 + $0))) }
         items.insert(WatchTask(name: "Lecture", startMinute: 600), at: 2)
-        items.append(WatchTask(name: "Urgent", isUrgent: true))
+        items.append(WatchTask(name: "Urgent", isUrgent: true, createdAt: Date(timeIntervalSince1970: 50)))
         items.append(WatchTask(name: "Seminar", startMinute: 840))
-        items.append(WatchTask(name: "Anytime last"))
+        items.append(WatchTask(name: "Anytime last", createdAt: Date(timeIntervalSince1970: 60)))
         let gears = WatchGeometry.gears(items, titles: \.name, atMinute: 0)
         #expect(gears.count == WatchGeometry.taskGearSlots)
         #expect(gears.map(\.title) == [
-            "Anytime 0", "Anytime 1", "Lecture", "Anytime 2", "Anytime 3", "Anytime 4", "Urgent", "Seminar"
+            "Lecture", "Seminar", "Urgent", "Anytime 0", "Anytime 1", "Anytime 2", "Anytime 3", "Anytime 4"
         ])
         #expect(gears.map(\.slot) == Array(0..<8))
     }
 
     @Test func tickingNeverReshufflesGears() {
-        var items = (0..<10).map { WatchTask(name: "Task \($0)", startMinute: $0.isMultiple(of: 2) ? 600 + $0 * 30 : nil) }
+        var items = (0..<10).map {
+            WatchTask(
+                name: "Task \($0)", startMinute: $0.isMultiple(of: 2) ? 600 + $0 * 30 : nil,
+                createdAt: Date(timeIntervalSince1970: Double($0))
+            )
+        }
         let before = WatchGeometry.gears(items, titles: \.name, atMinute: 0).map(\.taskID)
-        for index in items.indices { items[index].isDone = true }
-        let after = WatchGeometry.gears(items, titles: \.name, atMinute: 0).map(\.taskID)
+        // The app lists done tasks last: the watch must not follow that.
+        items[0].isDone = true
+        items[3].isDone = true
+        let listed = items.filter { !$0.isDone } + items.filter(\.isDone)
+        let after = WatchGeometry.gears(listed, titles: \.name, atMinute: 0).map(\.taskID)
         #expect(before == after)
     }
 

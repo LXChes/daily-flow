@@ -118,10 +118,10 @@ float3 studio(float3 d, float rough, constant Frame &fr)
     float front = smoothstep(0.45, 0.95, d.z);
     col *= 1.0 - fr.flags.w * front * (1.0 - rough);
     // The key: a big softbox up and to the left.
-    col += float3(1.0, 0.97, 0.92) * 12.0
-        * softBox(d, normalize(float3(-0.55, 0.62, 0.62)), float3(0.0, 1.0, 0.0), float2(0.55, 0.36), soft);
+    col += float3(1.0, 0.97, 0.92) * 6.5
+        * softBox(d, normalize(float3(-0.55, 0.62, 0.62)), float3(0.0, 1.0, 0.0), float2(0.40, 0.26), soft);
     // A broad, soft fill behind the viewer, so flat polished faces read as grey metal rather than black.
-    col += float3(1.0, 1.0, 1.0) * 0.55
+    col += float3(1.0, 1.0, 1.0) * 0.35
         * softBox(d, normalize(float3(0.05, 0.30, 0.95)), float3(0.0, 1.0, 0.0), float2(0.85, 0.50), soft + 0.25);
     // Two tall strips in front of the viewer: they glide across flat metal as the watch tilts.
     col += float3(1.0, 1.0, 1.0) * 4.0
@@ -129,9 +129,9 @@ float3 studio(float3 d, float rough, constant Frame &fr)
     col += float3(1.0, 0.98, 0.95) * 3.0
         * softBox(d, normalize(float3(0.30, 0.05, 0.95)), float3(0.0, 1.0, 0.0), float2(0.05, 0.95), soft);
     // A strip light overhead, two rim strips at the sides and a kicker below.
-    col += float3(0.92, 0.96, 1.0) * 7.0
+    col += float3(0.92, 0.96, 1.0) * 4.5
         * softBox(d, normalize(float3(0.06, 1.0, 0.14)), float3(0.0, 0.0, -1.0), float2(0.95, 0.18), soft);
-    col += float3(1.0, 1.0, 1.0) * 9.0
+    col += float3(1.0, 1.0, 1.0) * 6.0
         * softBox(d, normalize(float3(0.95, 0.06, 0.30)), float3(0.0, 1.0, 0.0), float2(0.10, 0.95), soft);
     col += float3(0.9, 0.95, 1.0) * 6.0
         * softBox(d, normalize(float3(-0.95, -0.04, -0.22)), float3(0.0, 1.0, 0.0), float2(0.10, 0.95), soft);
@@ -267,7 +267,7 @@ fragment float4 fs_main(VertexOut in [[stage_in]],
         float3 film = 0.5 + 0.5 * cos(6.2831853 * (ndv * 0.9 + float3(0.0, 0.33, 0.67)));
         float3 tint = mix(float3(1.0), film, 0.35) * mix(float3(1.0), base, 0.5);
         // Added light only (the pipeline blends One, One): the glass can never darken or hide the dial.
-        return float4(refl * fres * tint * draw.material.extra.y * 0.32, 0.0);
+        return float4(refl * fres * tint * draw.material.extra.y * 0.16, 0.0);
     }
 
     // Printed overlay (progress arc and label), lit softly and shadowed by the hands.
@@ -396,7 +396,7 @@ fragment float4 fs_bright(ScreenOut in [[stage_in]], texture2d<float> source [[t
     }
     float3 c = sum * 0.25;
     float peak = max(max(c.r, c.g), c.b);
-    float knee = max(peak - 1.0, 0.0) / max(peak, 1e-4);
+    float knee = max(peak - 1.6, 0.0) / max(peak, 1e-4);
     return float4(c * knee, 1.0);
 }
 

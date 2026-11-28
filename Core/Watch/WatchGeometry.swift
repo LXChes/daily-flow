@@ -116,15 +116,18 @@ public enum WatchGeometry {
 
     // MARK: Task gears
 
-    /// Binds up to `taskGearSlots` tasks to gear slots, keeping the given display order.
+    /// Binds up to `taskGearSlots` tasks to gear slots in a fixed order: timed tasks by start time, then
+    /// anytime tasks (urgent first, then oldest), whatever order the caller lists them in.
     ///
-    /// The choice ignores done and time, so ticking a task never moves the gears around. On a busy
-    /// day urgent tasks win a gear first, then timed ones, then anytime ones.
+    /// Neither the order nor the choice depends on done or the time, so ticking a task never moves the
+    /// gears around (the app's list sinks done tasks; the watch must not). On a busy day urgent tasks win a
+    /// gear first, then timed ones, then anytime ones.
     public static func gears<Item: WatchItem>(
-        _ items: [Item],
+        _ unordered: [Item],
         titles: (Item) -> String,
         atMinute minute: Double
     ) -> [WatchGear] {
+        let items = DaySchedule.ordered(unordered, autoSort: true)
         let chosen: [Item]
         if items.count <= taskGearSlots {
             chosen = items
