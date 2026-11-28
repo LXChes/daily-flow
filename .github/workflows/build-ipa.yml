@@ -248,14 +248,19 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "10:15" --batteryState charged --batteryLevel 100 \
             --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$UDID" "$APP"
+          # Warm-up: the first 3D watch launch compiles its Metal shaders, which is slow on this runner.
+          xcrun simctl launch "$UDID" com.example.dailyflow -DFDemo YES -DFScene watch || true
+          sleep 20
           for scene in day day-light list list-light watch watch-light sorted triage add view settings notice ring bar number \
             remind settings-off widgets widgets-light widgets-lock widgets-basic; do
             xcrun simctl terminate "$UDID" com.example.dailyflow 2>/dev/null || true
             xcrun simctl launch "$UDID" com.example.dailyflow -DFDemo YES -DFScene "$scene"
-            sleep 6
-            # The runner's simulator is sometimes still launching after 6 s: a frame that has not drawn
-            # yet is a plain black PNG of about 73 KB. Wait and retake until the app has drawn.
-            for attempt in 1 2 3 4 5; do
+            sleep 8
+            # Sheet scenes open a moment after launch (DemoSupport.presentSheet): give them time to slide in.
+            case "$scene" in triage|add|view|settings|settings-off) sleep 3 ;; esac
+            # The runner's simulator is sometimes still launching: a frame that has not drawn yet is a
+            # plain black PNG of about 73 KB. Wait and retake until the app has drawn.
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
               xcrun simctl io "$UDID" screenshot --type=png "$OUT/$scene.png"
               size="$(stat -f%z "$OUT/$scene.png")"
               if [ "$size" -gt 120000 ]; then break; fi
