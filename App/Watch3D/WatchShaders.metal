@@ -267,7 +267,7 @@ fragment float4 fs_main(VertexOut in [[stage_in]],
         float3 film = 0.5 + 0.5 * cos(6.2831853 * (ndv * 0.9 + float3(0.0, 0.33, 0.67)));
         float3 tint = mix(float3(1.0), film, 0.35) * mix(float3(1.0), base, 0.5);
         // Added light only (the pipeline blends One, One): the glass can never darken or hide the dial.
-        return float4(refl * fres * tint * draw.material.extra.y * 0.5, 0.0);
+        return float4(refl * fres * tint * draw.material.extra.y * 0.32, 0.0);
     }
 
     // Printed overlay (progress arc and label), lit softly and shadowed by the hands.

@@ -758,7 +758,15 @@ final class WatchRenderer: NSObject, MTKViewDelegate {
         let animating = !input.isDemo && !input.reduceMotion
         let time = animating ? now : 0
         let pulse: Float = animating ? Float(0.55 + 0.45 * sin(5 * now)) : 0.85
-        let tilt = Self.debugFlags.contains("face") ? SIMD2<Float>(0, 0) : (input.isDemo ? Self.demoTilt : motion.step(dt: dt, time: now))
+        let tilt: SIMD2<Float>
+        if Self.debugFlags.contains("face") {
+            tilt = SIMD2<Float>(0, 0)
+        } else if Self.debugFlags.contains("tilt") {
+            // DEBUG: a strong angle that shows the depth of the movement.
+            tilt = SIMD2<Float>(-0.34, -0.30)
+        } else {
+            tilt = input.isDemo ? Self.demoTilt : motion.step(dt: dt, time: now)
+        }
 
         let date = input.clock.now()
         var minute = input.clock.fractionalMinute(of: date)

@@ -803,7 +803,11 @@ private struct WatchSceneBuilder {
         if let index = addMesh(lug) {
             for side: Float in [-1, 1] {
                 for end: Float in [-1, 1] {
-                    place(index, .caseMetal, base: WatchMat.translation(side * 0.443, end * 1.235, 0.10))
+                    // Each lug sweeps down towards the wrist, as on a real case.
+                    place(
+                        index, .caseMetal,
+                        base: WatchMat.translation(side * 0.443, end * 1.235, 0.08) * WatchMat.rotationX(-end * 0.2)
+                    )
                 }
             }
         }

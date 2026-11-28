@@ -85,14 +85,8 @@ jobs:
             "warmup|watch|"
             "watch|watch|"
             "watch-light|watch-light|"
-            "watch-face|watch|-DFWatchDebug face"
-            "watch-face-nocrystal|watch|-DFWatchDebug face,nocrystal"
-            "watch-light-face-nocrystal|watch-light|-DFWatchDebug face,nocrystal"
-            "watch-light-face-noprint|watch-light|-DFWatchDebug face,nocrystal,noprint"
-            "watch-light-face-nohands|watch-light|-DFWatchDebug face,nocrystal,noprint,nohands"
-            "watch-face-nostrap-flat|watch|-DFWatchDebug face,nostrap,flat"
-            "watch-light-face-flatcolor|watch-light|-DFWatchDebug face,flatcolor"
-            "watch-face-flatcolor|watch|-DFWatchDebug face,flatcolor"
+            "watch-tilt|watch|-DFWatchDebug tilt"
+            "watch-light-tilt|watch-light|-DFWatchDebug tilt"
             "widgets|widgets|"
           )
           for entry in "${shots[@]}"; do
