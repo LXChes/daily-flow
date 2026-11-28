@@ -799,7 +799,7 @@ private struct WatchSceneBuilder {
     // MARK: Lugs, crown, spring bars
 
     private mutating func buildHardware() {
-        let lug = WatchMesh.extrude(Self.roundedRect(width: 0.213, height: 0.58, radius: 0.07, steps: 5), depth: 0.22, bevel: 0.02)
+        let lug = WatchMesh.extrude(Self.roundedRect(width: 0.2, height: 0.58, radius: 0.09, steps: 6), depth: 0.22, bevel: 0.035)
         if let index = addMesh(lug) {
             for side: Float in [-1, 1] {
                 for end: Float in [-1, 1] {

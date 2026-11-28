@@ -261,6 +261,11 @@ fragment float4 fs_main(VertexOut in [[stage_in]],
     // Sapphire crystal: reflections only, a faint thin-film tint, clear at the centre.
     if (kind == 4.0) {
         float3 nw = normalize(in.worldNormal);
+        // Glass is seen from either side: always use the face towards the viewer, or Fresnel reads as grazing
+        // everywhere and the whole crystal turns into a mirror.
+        if (dot(nw, v) < 0.0) {
+            nw = -nw;
+        }
         float ndv = saturate(dot(nw, v));
         float fres = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
         float3 refl = studio(reflect(-v, nw), 0.03, fr);

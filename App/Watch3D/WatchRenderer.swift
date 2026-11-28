@@ -763,7 +763,7 @@ final class WatchRenderer: NSObject, MTKViewDelegate {
             tilt = SIMD2<Float>(0, 0)
         } else if Self.debugFlags.contains("tilt") {
             // DEBUG: a strong angle that shows the depth of the movement.
-            tilt = SIMD2<Float>(-0.34, -0.30)
+            tilt = SIMD2<Float>(-0.30, 0.32)
         } else {
             tilt = input.isDemo ? Self.demoTilt : motion.step(dt: dt, time: now)
         }
