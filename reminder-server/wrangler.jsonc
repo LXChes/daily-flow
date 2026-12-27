@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daily-flow-reminders",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "vars": { "SITE": "https://lxches.github.io/daily-flow/" },
+  "durable_objects": { "bindings": [{ "name": "DEVICES", "class_name": "Device" }, { "name": "KEYS", "class_name": "Keys" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device", "Keys"] }]
+}

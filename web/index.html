@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Daily Flow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Play your day: tasks, timings and notice days in liquid chrome.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050608">
+<meta name="color-scheme" content="dark light">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Flow">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!--SPLASH-->
+<link rel="preload" href="fonts/syne.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script>
+// Set the saved theme before first paint, so light mode never flashes dark.
+try { var t = JSON.parse(localStorage.getItem('dailyflow.v1')).settings.theme; if (t === 'light') { document.documentElement.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = '#EEF0F3'; } } catch (e) {}
+</script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div id="app"><noscript>Daily Flow needs JavaScript to run.</noscript></div>
+
+<template id="ui"><div class="frame">
+  <main class="scr" ?inert="sheetOpen">
+    <header class="head">
+      <div><h1 class="chrome word" aria-label="Daily Flow">DAILY</h1><div class="sub13 date">{{dateLine}}</div></div>
+      <div class="head-btns">
+        <button type="button" class="rnd" aria-label="Change view" @click="openView"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 7H14M18 7H20M4 17H8M12 17H20M16 4.5V9.5M10 14.5V19.5" class="ln" stroke-width="1.9"/></svg></button>
+        <button type="button" class="rnd" aria-label="Settings" @click="openSettings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 8.6A3.4 3.4 0 1 0 12 15.4A3.4 3.4 0 1 0 12 8.6ZM19.4 13.5L21 12L19.4 10.5L19.8 8.3L17.7 7.5L16.9 5.4L14.7 5.8L13.2 4.2L12 5.3L10.8 4.2L9.3 5.8L7.1 5.4L6.3 7.5L4.2 8.3L4.6 10.5L3 12L4.6 13.5L4.2 15.7L6.3 16.5L7.1 18.6L9.3 18.2L10.8 19.8L12 18.7L13.2 19.8L14.7 18.2L16.9 18.6L17.7 16.5L19.8 15.7Z" class="ln" stroke-width="1.5"/></svg></button>
+        <button type="button" class="rnd add" aria-label="Add a task" @click="openAdd"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5V19M5 12H19" class="ln" stroke-width="2.4"/></svg></button>
+      </div>
+    </header>
+
+    <template data-if="tempStore"><p class="warn">Temporary storage · changes won’t be kept</p></template>
+
+    <template data-if="showInstall"><section class="card note fresh">
+      <div class="grow"><b>Put Daily Flow on your Home Screen</b><p>Tap Share, then Add to Home Screen. Do this before adding tasks: the Home Screen app keeps its own list.</p></div>
+      <button type="button" class="x" aria-label="Hide this tip" @click="hideInstall"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" class="ln" stroke-width="2"/></svg></button>
+    </section></template>
+
+    <template data-if="showNotice"><section class="notice fresh">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8Z" fill="#0B0A18"/></svg>
+      <div><b>{{noticeTitle}}</b><span>Notice · all day · only shows on the day</span></div>
+    </section></template>
+
+    <template data-if="showLeft"><button type="button" class="card left fresh" @click="openTriage">
+      <span class="num">{{leftN}}</span>
+      <span class="grow"><b>{{leftTitle}}</b><span class="sub12">Keep, push to tomorrow or bin</span></span>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5L16 12L9 19" class="ln sub" stroke-width="2.2"/></svg>
+    </button></template>
+
+    <section class="prog" aria-label="Progress">
+      <template data-if="progWave"><div>
+        <div class="prog-line"><span><b>{{done}} of {{total}}</b> done</span><span>{{pct}}%</span></div>
+        <div class="wave" aria-hidden="true"><template data-for="w in wave"><span style="height:{{w.h}}px;background:{{w.c}}"></span></template></div>
+      </div></template>
+      <template data-if="progBar"><div>
+        <div class="bar"><div class="iri" style="width:{{pct}}%"></div></div>
+        <div class="prog-line" style="margin-top:6px"><span>{{done}} of {{total}} done</span><span>{{pct}}%</span></div>
+      </div></template>
+      <template data-if="progRing"><div class="ring">
+        <div class="ring-d"><svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true"><circle cx="50" cy="50" r="42" class="r0"/><circle cx="50" cy="50" r="42" class="r1" style="stroke-dashoffset:{{ringOff}};opacity:{{ringOn}}"/></svg><b>{{done}}/{{total}}</b></div>
+        <div class="ring-t">{{pct}}% of today done<br><b>Next: {{nextLine}}</b></div>
+      </div></template>
+      <template data-if="progNum"><div class="numb"><span class="chrome">{{left}}</span><span>left today · {{done}} done</span></div></template>
+    </section>
+
+    <template data-if="isDay"><section class="play" aria-label="Play the day">
+      <div class="now-top">
+        <div class="chrome clock">{{clock}}</div>
+        <template data-if="run"><button type="button" class="tk big {{run.tk}}" aria-label="Tick off {{run.title}}" aria-pressed="{{run.done}}" @click="run.tick"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5L10 17L19 7.5"/></svg></button></template>
+      </div>
+      <div class="now-t">{{nowT}}</div>
+      <div class="now-s"><span class="sub13">{{nowSub}}</span><template data-if="notLive"><button type="button" class="live" aria-label="Back to the current time" @click="goLive"><i></i>Now</button></template></div>
+      <div class="belt" id="belt" @pointerdown="beltDown" @pointermove="beltMove" @pointerup="beltUp" @pointercancel="beltUp">
+        <div class="track" style="transform:translateX({{trackX}}px) rotateX(34deg);width:{{trackW}}px;transform-origin:{{trackO}}px 100%">
+          <div class="rail"></div>
+          <template data-for="k in ticks" data-key="x"><span class="hr" style="left:{{k.x}}px"><i></i>{{k.l}}</span></template>
+          <template data-for="b in blocks" data-key="id"><div class="blk {{b.cls}}" style="left:{{b.x}}px;width:{{b.w}}px;border-color:{{b.bd}}">
+            <div class="blk-top"><span class="blk-t">{{b.title}}</span><button type="button" class="tk sm {{b.tk}}" aria-label="Tick off {{b.title}}" aria-pressed="{{b.done}}" @click="b.tick"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5L10 17L19 7.5"/></svg></button></div>
+            <span class="blk-s">{{b.span}}</span>
+          </div></template>
+        </div>
+        <div class="needle"></div>
+        <div class="hint">Drag the belt or press play. Blocks are as long as the task.</div>
+      </div>
+      <div class="ctl"><button type="button" class="pp" aria-label="{{playLabel}}" @click="play"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="{{playIcon}}"/></svg></button>
+        <input type="range" aria-label="Scrub through the day" aria-valuetext="{{clock}}" min="{{lo}}" max="{{hi}}" step="1" .value="minute" @input="scrub"><b>{{clock}}</b></div>
+      <template data-if="hasAny"><div>
+        <h2 class="lab">ANYTIME</h2>
+        <div class="pills"><template data-for="a in anytime" data-key="id"><button type="button" class="pill {{a.cls}}" aria-pressed="{{a.done}}" @click="a.tick"><span class="tk dot {{a.tk}}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 12.5L10 17L19 7.5"/></svg></span><span class="pill-t">{{a.title}}</span></button></template></div>
+      </div></template>
+    </section></template>
+
+    <template data-if="isWatch"><section aria-label="Watch">
+      <div class="watch"><div id="watch"></div></div>
+      <div class="ctl"><button type="button" class="pp" aria-label="{{playLabel}}" @click="play"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="{{playIcon}}"/></svg></button>
+        <input type="range" aria-label="Scrub through the day" aria-valuetext="{{clock}}" min="{{lo}}" max="{{hi}}" step="1" .value="minute" @input="scrub"><b>{{clock}}</b></div>
+      <div class="live-row"><template data-if="notLive"><button type="button" class="live" aria-label="Back to the current time" @click="goLive"><i></i>Now</button></template></div>
+      <div class="card sel"><div class="lab">{{selHead}}</div><b>{{selTitle}}</b><p>{{selSub}}</p></div>
+      <p class="sub12 expl">Every gear is one of today’s tasks{{gearNote}}. Gears turn faster while their task is on, finished ones turn polished and urgent jewels pulse. Timed tasks sit on the 24-hour bezel, and the arrow hand points to now. Drag the watch to tilt it.</p>
+      <div class="legend"><template data-for="l in legend" data-key="id"><button type="button" class="{{l.cls}}" aria-pressed="{{l.on}}" @click="l.pick"><i>{{l.n}}</i><span>{{l.title}}</span></button></template></div>
+    </section></template>
+
+    <section class="today">
+      <h2>TODAY</h2>
+      <template data-if="empty"><p class="none">Nothing on today. Tap + to add something.</p></template>
+      <template data-for="r in rows" data-key="id"><div class="row fresh {{r.cls}}" @pointerdown="r.down" @pointermove="r.move" @pointerup="r.up" @pointercancel="r.up" @contextmenu="r.menu">
+        <button type="button" class="tk mid {{r.tk}}" aria-label="Tick off {{r.title}}" aria-pressed="{{r.done}}" @click="r.tick"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5L10 17L19 7.5"/></svg></button>
+        <div class="row-b"><div class="row-t">{{r.title}}</div><div class="row-s">
+          <template data-if="r.hot"><span class="urg">URGENT</span></template>
+          <template data-if="r.cat"><span class="cat"><i style="background:{{r.catCol}}"></i>{{r.cat}} ·</span></template>
+          <span>{{r.span}}</span></div></div>
+        <button type="button" class="ico" aria-label="Urgent reminder for {{r.title}}" aria-pressed="{{r.urgent}}" @click="r.flag"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 16V11C6 7.5 8.7 5 12 5C15.3 5 18 7.5 18 11V16L19.5 18H4.5ZM10 20.5H14" class="bell"/></svg></button>
+        <button type="button" class="ico more" aria-label="More for {{r.title}}" @click="r.menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5.5V5.6M12 12V12.1M12 18.5V18.6" class="ln sub" stroke-width="3"/></svg></button>
+      </div></template>
+      <p class="sub12 foot">{{laterLine}}</p>
+    </section>
+  </main>
+
+  <div class="layer {{triCls}}" role="dialog" aria-modal="true" aria-label="Yesterday’s leftovers"><button type="button" class="scrim" tabindex="-1" aria-label="Close" @click="close"></button>
+    <div class="sheet"><div class="grab"></div>
+      <div class="chrome hello">{{greeting}}</div><p class="sub14">{{triSub}}</p>
+      <div class="body"><template data-for="o in leftovers" data-key="id"><div class="lo fresh"><b>{{o.title}}</b><span class="sub12">{{o.from}}</span>
+        <div class="three"><button type="button" class="pri" @click="o.keep">Keep today</button><button type="button" @click="o.tmr">Tomorrow</button><button type="button" class="bad" @click="o.bin">Bin</button></div></div></template>
+        <template data-if="triDone"><p class="sorted">All sorted. Have a good one.</p></template></div>
+      <button type="button" class="wide ink" @click="close">Start my day</button></div></div>
+
+  <div class="layer {{actCls}}" role="dialog" aria-modal="true" aria-label="Task options"><button type="button" class="scrim" tabindex="-1" aria-label="Close" @click="close"></button>
+    <div class="sheet"><div class="grab"></div><h2 class="st">{{actTitle}}</h2><p class="sub14">{{actSub}}</p>
+      <button type="button" class="wide chip" @click="actTomorrow">Move to tomorrow</button><button type="button" class="wide chip bad" @click="actDelete">Delete task</button></div></div>
+
+  <div class="layer {{remCls}}" role="dialog" aria-modal="true" aria-label="Reminder"><button type="button" class="scrim" tabindex="-1" aria-label="Close" @click="remClose"></button>
+    <div class="sheet"><div class="grab"></div><span class="urg">URGENT</span><h2 class="st">{{remTitle}}</h2><p class="sub14">{{remSub}}</p>
+      <button type="button" class="wide pri" @click="remDone">Complete</button>
+      <div class="two"><button type="button" class="wide chip" @click="remSnooze">Snooze 30m</button><button type="button" class="wide chip" @click="remTomorrow">Tomorrow</button></div></div></div>
+
+  <div class="layer top {{viewCls}}" role="dialog" aria-modal="true" aria-label="View options"><button type="button" class="scrim" tabindex="-1" aria-label="Close" @click="close"></button>
+    <div class="sheet"><div class="st-row"><h2 class="st">View</h2><button type="button" class="donebtn" @click="close">Done</button></div>
+      <div class="body"><template data-for="g in groups" data-key="k"><div class="grp"><div class="fl">{{g.label}}</div><div class="seg"><template data-for="c in g.items" data-key="v"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}" @click="c.pick">{{c.label}}</button></template></div></div></template></div></div></div>
+
+  <div class="layer {{addCls}}" role="dialog" aria-modal="true" aria-label="Add a task"><button type="button" class="scrim" tabindex="-1" aria-label="Close" @click="close"></button>
+    <form class="sheet" @submit="addGo"><div class="grab"></div>
+      <div class="st-row"><h2 class="st">Add a task</h2><button type="button" class="txt" @click="close">Cancel</button></div>
+      <div class="body">
+        <label class="fl" for="at-name">What needs doing?</label>
+        <input id="at-name" class="inp" autocomplete="off" enterkeyhint="done" maxlength="200" placeholder="e.g. Essay plan, buy milk, call Mum" .value="d.title" @input="d.onTitle">
+        <div class="catrow"><span>Sorts itself into</span><button type="button" @click="d.cycle"><i style="background:{{d.catCol}}"></i>{{d.cat}}</button><span>{{d.catNote}}</span></div>
+        <div class="fl">Which day</div>
+        <div class="hs"><template data-for="c in d.days" data-key="v"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}" @click="c.pick">{{c.label}}</button></template>
+          <label class="pick {{d.otherCls}}">Other<input type="date" min="{{d.min}}" .value="d.date" @change="d.onDate"></label></div>
+        <div class="fl">Time (optional)</div>
+        <div class="hs"><template data-for="c in d.times" data-key="v"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}" @click="c.pick">{{c.label}}</button></template>
+          <label class="pick {{d.customCls}}"><span class="vh">Custom time</span><input type="time" .value="d.time" @input="d.onTime"></label></div>
+        <div class="fl two-l"><span>How long</span><span>{{d.ends}}</span></div>
+        <div class="durs"><div class="hs"><template data-for="c in d.durs" data-key="v"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}" @click="c.pick">{{c.label}}</button></template></div>
+          <div class="step"><button type="button" aria-label="Shorter by 15 minutes" @click="d.less">−</button><b>{{d.durLabel}}</b><button type="button" aria-label="Longer by 15 minutes" @click="d.more">+</button></div></div>
+        <button type="button" class="urgbtn {{d.urgCls}}" role="switch" aria-checked="{{d.urgent}}" @click="d.flip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 16V11C6 7.5 8.7 5 12 5C15.3 5 18 7.5 18 11V16L19.5 18H4.5ZM10 20.5H14" class="bell"/></svg><span class="grow"><b>Urgent</b><span class="sub12">Remind me about this one</span></span><span class="sw"></span></button>
+      </div>
+      <button type="submit" class="wide pri" ?disabled="d.bad">{{d.go}}</button></form></div>
+
+  <div class="layer full {{setCls}}" role="dialog" aria-modal="true" aria-label="Settings"><button type="button" class="scrim" tabindex="-1" aria-label="Close" @click="close"></button>
+    <div class="sheet"><div class="st-row"><h2 class="st">Settings</h2><button type="button" class="donebtn" @click="close">Done</button></div>
+      <div class="body">
+        <h3 class="lab">REMINDERS</h3>
+        <div class="box"><div class="pushrow"><b>{{p.title}}</b><p class="sub12">{{p.text}}</p>
+          <template data-if="p.form"><div><label class="fl" for="srv">Reminder server address</label><input id="srv" class="inp" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="daily-flow-reminders.….workers.dev" .value="p.url" @input="p.onUrl"></div></template>
+          <template data-if="p.on"><div class="two"><button type="button" class="wide chip" @click="p.test">Send a test</button><button type="button" class="wide chip" @click="p.off">Turn off</button></div></template>
+          <template data-if="p.can"><button type="button" class="wide pri" ?disabled="p.busy" @click="p.go">{{p.label}}</button></template></div></div>
+
+        <template data-for="g in setGroups" data-key="title"><div><h3 class="lab">{{g.title}}</h3><div class="box"><template data-for="it in g.items" data-key="title"><div class="set">
+          <template data-if="it.sw"><button type="button" class="setb" role="switch" aria-checked="{{it.on}}" @click="it.flip"><span class="grow"><b>{{it.title}}</b><span class="sub12">{{it.sub}}</span></span><span class="sw"></span></button></template>
+          <template data-if="it.plain"><div class="setb"><span class="grow"><b>{{it.title}}</b><span class="sub12">{{it.sub}}</span></span></div></template>
+          <template data-if="it.choices"><div class="chips"><template data-for="c in it.choices" data-key="v"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}" @click="c.pick">{{c.label}}</button></template></div></template>
+        </div></template></div></div></template>
+
+        <h3 class="lab">NOTICE DAYS</h3>
+        <div class="box"><button type="button" class="setb" role="switch" aria-checked="{{nAll}}" @click="nFlip"><span class="grow"><b>Show notices on the day</b><span class="sub12">e.g. “It’s Christmas Day” at the top of the app</span></span><span class="sw"></span></button>
+          <template data-for="n in notices" data-key="id"><div class="set nrow {{n.cls}}"><button type="button" class="setb" role="switch" aria-checked="{{n.on}}" @click="n.flip"><span class="grow"><b>{{n.title}}</b><span class="sub12">{{n.detail}}</span></span><span class="sw"></span></button><template data-if="n.custom"><button type="button" class="ico" aria-label="Delete {{n.title}}" @click="n.remove"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 7H19M10 7V5H14V7M7 7L8 19H16L17 7" class="ln sub" stroke-width="1.8"/></svg></button></template></div></template>
+          <form class="nadd" @submit="nAdd"><b>Add a notice day</b><label class="vh" for="n-t">Notice name</label><input id="n-t" class="inp" maxlength="80" autocomplete="off" placeholder="e.g. Graduation, a birthday" .value="nTitle" @input="nOnTitle">
+            <div class="nd"><label class="pick">Date<input type="date" .value="nDate" @change="nOnDate"></label><button type="button" class="{{nYCls}}" aria-pressed="{{nYearly}}" @click="nFlipYear">Every year</button></div>
+            <button type="submit" class="wide pri" ?disabled="nBad">Add notice day</button></form></div>
+
+        <h3 class="lab">YOUR DATA</h3>
+        <div class="box"><div class="pushrow"><b>Back up your list</b><p class="sub12">Deleting the app from your phone deletes the list too. Save a copy to Files now and then.</p>
+          <div class="two"><button type="button" class="wide chip" @click="backup">Save a copy</button><label class="wide chip lbl">Restore<input class="vh" type="file" accept="application/json,.json" @change="restore"></label></div></div></div>
+        <p class="sub12 foot">{{privacy}}</p>
+      </div></div></div>
+
+  <div class="toast {{toastCls}}" role="status">{{toast}}</div>
+</div></template>
+</body>
+</html>

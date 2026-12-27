@@ -29,3 +29,10 @@ The IPA is unsigned and is intended for sideloading.
 - M5 (watch view): a 3D skeleton watch rendered with Metal (2D fallback), and watch faces on the dial widgets
   (`docs/m5-watch-handoff.md`).
 - Next: Phase 3, installing on the phone (`docs/phase3-install-prompt.md`).
+
+## Web app (installable on iPhone)
+
+`web/` is a separate web version with the same design and rules: https://lxches.github.io/daily-flow/. In Safari, Share, then Add to
+Home Screen. Tasks stay on the device. Optional closed-app reminders use `reminder-server/`. The native app above is on hold, not replaced.
+
+Test: `TOOLS=<folder with http_ece installed> node --test web-tests/core.test.mjs`. Build: `node scripts/build-web.mjs <out-dir>`; the result is the `gh-pages` branch.

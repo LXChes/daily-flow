@@ -1,0 +1,8 @@
+{
+  "name": "daily-flow-reminders",
+  "private": true,
+  "type": "module",
+  "description": "Free Cloudflare Worker that delivers Daily Flow reminders. It only sees times and encrypted text.",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.177.0" }
+}

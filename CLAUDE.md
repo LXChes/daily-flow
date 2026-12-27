@@ -105,3 +105,13 @@ A milestone is done only when the gate passes **and** the GitHub Actions build i
 ## Git
 
 - Push to `main` is allowed (solo repo). Never commit secrets, personal data or generated `.xcodeproj` / build output.
+
+## Web app (added Dec 2026, separate from the native app)
+
+- The native app is **on hold, not cancelled**. The owner will come back to Phase 3. Do not remove or change native files, plans or workflows for web work.
+- `web/` (plain HTML/CSS/JS, no framework) is live at https://lxches.github.io/daily-flow/ from the `gh-pages` branch. `web/js/core.js` ports the
+  rules in `Core/`: keep the two in step. `web/js/watch-template.js` is the signed-off watch artwork.
+- To publish: run the tests, `node scripts/build-web.mjs <out-dir>`, then commit the output to `gh-pages`. Commit web-only changes to `main` with
+  `[skip ci]`, so the 20-minute iPhone build does not run.
+- `reminder-server/` is a Cloudflare Worker the owner deploys himself. It is the one exception to "no network services": text is encrypted on the phone first.
+- The privacy rules above apply here too: no personal names or dates.
