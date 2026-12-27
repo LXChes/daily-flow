@@ -1,0 +1,11 @@
+{
+  // Lets Cloudflare deploy the reminder server when it is connected to this whole repo (root directory "/").
+  // Keep in step with reminder-server/wrangler.jsonc, which the one-tap deploy button uses.
+  "name": "daily-flow",
+  "main": "reminder-server/src/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "vars": { "SITE": "https://lxches.github.io/daily-flow/" },
+  "durable_objects": { "bindings": [{ "name": "DEVICES", "class_name": "Device" }, { "name": "KEYS", "class_name": "Keys" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device", "Keys"] }]
+}
